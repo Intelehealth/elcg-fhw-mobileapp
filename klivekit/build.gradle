@@ -66,7 +66,6 @@ dependencies {
 
     // Coroutines for execute concurrent tasks
     api "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.1"
-    api "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.1"
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.7.0'
 
     // Timber logging
@@ -99,5 +98,4 @@ dependencies {
 
     testApi 'junit:junit:4.13.2'
     androidTestApi 'androidx.test.ext:junit:1.1.5'
-    androidTestApi 'androidx.test.espresso:espresso-core:3.5.1'
 }
