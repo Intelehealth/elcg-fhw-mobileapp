@@ -902,9 +902,6 @@ public class PatientDetailActivity extends BaseActionBarActivity {
             case android.R.id.home:
                 finish();
                 return true;
-            case R.id.detail_home:
-                startActivity(new Intent(PatientDetailActivity.this, HomeActivity.class));
-                return true;
             default:
                 return super.onOptionsItemSelected(item);
         }

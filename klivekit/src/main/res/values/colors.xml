@@ -115,9 +115,7 @@
     <color name="colorYellow">#FF9800</color>
     <color name="cmnBgColor">#edefef</color>
     <color name="cmnBgColor_1">#44edefef</color>
-    <color name="yellow">#FAF39B</color>
 
-    <color name="black_overlay">#66000000</color>
     <color name="red">#FF0000</color>
     <color name="red_1">#f1676a</color>
     <color name="blue_1">#06c1fa</color>
