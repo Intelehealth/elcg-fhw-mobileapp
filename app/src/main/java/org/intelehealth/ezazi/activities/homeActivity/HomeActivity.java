@@ -20,7 +20,6 @@ import static org.intelehealth.ezazi.utilities.UuidDictionary.ENCOUNTER_VISIT_CO
 import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.ProgressDialog;
 import android.content.BroadcastReceiver;
@@ -148,7 +147,6 @@ import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
@@ -796,20 +794,6 @@ public class HomeActivity extends BaseActivity implements SearchView.OnQueryText
 
         showProgressbar();*/
 
-
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(this,
-                12345, new Intent(), NotificationUtils.getPendingIntentFlag());
-        // to set different alarams for different patients.
-
-        AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
-        if (alarmManager != null) {
-            alarmManager.setRepeating(
-                    AlarmManager.RTC_WAKEUP,
-                    Calendar.getInstance().getTimeInMillis(),
-                    30 * 1000,
-                    pendingIntent
-            );
-        }
 
         TokenRefreshUtils.refreshToken(this);
 

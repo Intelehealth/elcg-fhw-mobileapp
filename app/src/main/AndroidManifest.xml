@@ -79,10 +79,6 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".activities.addNewPatient.PatientSummaryActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-        <activity
             android:name=".activities.addNewPatient.AddNewPatientActivity"
             android:exported="true"
             android:screenOrientation="portrait"
@@ -119,14 +115,6 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
 
-        <receiver
-            android:name=".utilities.RTCMessageReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="org.intelehealth.app.RTC_MESSAGING_EVENT" />
-            </intent-filter>
-        </receiver>
         <receiver
             android:name=".optimized_sync.BootCompleteReceiver"
             android:enabled="true"
@@ -271,10 +259,8 @@
                 android:name="android.accounts.AccountAuthenticator"
                 android:resource="@xml/authenticator" />
         </service>
-        <service android:name=".services.DownloadService" />
         <service android:name=".services.MyIntentService" />
-        <service android:name=".services.LastSyncIntentService" />
-        <service android:name=".services.UpdateDownloadPrescriptionService" /> <!-- Firebase Services -->
+        <!-- Firebase Services -->
         <service
             android:name=".services.firebase_services.MyFirebaseMessagingService"
             android:exported="false">
@@ -316,8 +302,6 @@
             android:enabled="true"
             android:exported="true"
             android:foregroundServiceType="dataSync" />
-
-        <receiver android:name=".utilities.NotificationReceiver" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

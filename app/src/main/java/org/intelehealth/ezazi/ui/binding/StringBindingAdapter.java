@@ -5,7 +5,6 @@ import android.widget.AutoCompleteTextView;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
-import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.databinding.BindingAdapter;
 
@@ -15,13 +14,6 @@ import androidx.databinding.BindingAdapter;
  * Mob   : +919727206702
  **/
 public class StringBindingAdapter {
-    @BindingAdapter("stringRes")
-    public static void setStringRes(TextView textView, @StringRes int resId) {
-        if (resId != 0) {
-            textView.setText(textView.getContext().getResources().getText(resId));
-        }
-    }
-
     @BindingAdapter("selectedValue")
     public static void setStringRes(AutoCompleteTextView textView, String selected) {
         if (selected != null && textView != null) {

@@ -5,8 +5,6 @@ import static org.intelehealth.ezazi.app.AppConstants.EVENT_SHIFT_CHANGED;
 import static org.intelehealth.ezazi.utilities.SupportUtils.enableProperPadding;
 import static org.intelehealth.ezazi.utilities.UuidDictionary.DELIVERY_OUTCOME_STAGE3;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -97,8 +95,6 @@ import org.intelehealth.ezazi.ui.visit.model.VisitOutcome;
 import org.intelehealth.ezazi.utilities.InternetDialogHelper;
 import org.intelehealth.ezazi.utilities.Logger;
 import org.intelehealth.ezazi.utilities.NetworkConnection;
-import org.intelehealth.ezazi.utilities.NotificationReceiver;
-import org.intelehealth.ezazi.utilities.NotificationUtils;
 import org.intelehealth.ezazi.utilities.ObstetricValueReader;
 import org.intelehealth.ezazi.utilities.SessionManager;
 import org.intelehealth.ezazi.utilities.UuidDictionary;
@@ -114,7 +110,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -638,9 +633,6 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
                     updateUI(hasAccess);
                 });*/
             });
-            if (whichScreenUserCameFromTag != null && whichScreenUserCameFromTag.equalsIgnoreCase("new")) {
-                triggerAlarm_Stage1_every30mins(); // Notification to show every 30min.
-            }
 
             showToastIfNoPrescription();
             // fetchAllEncountersFromVisitForTimelineScreen(visitUuid); // fetch all records... taken on -onresume
@@ -1134,16 +1126,6 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
 
     }
 
-    private void cancelStage2_Alarm() { // visituuid : 0 - 5
-        AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
-        Intent intent = new Intent(context, NotificationReceiver.class);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(this, Integer.parseInt(visitUuid.replaceAll("[^\\d]", "").substring(0, 5)), intent, NotificationUtils.getPendingIntentFlag());
-        // to set different alarms for different patients.
-        // vistiuuid: 0 - 4 index for stage 2
-        alarmManager.cancel(pendingIntent);
-        pendingIntent.cancel();
-    }
-
 //    private void cancelStage1_Alarm() { // visituuid : 2 - 7
 //        AlarmManager alarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
 //        Intent intent = new Intent(context, NotificationReceiver.class);
@@ -1314,24 +1296,6 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
 //                    AlarmManager.INTERVAL_FIFTEEN_MINUTES, pendingIntent);
 //        }*/
 //    }
-    private void triggerAlarm_Stage1_every30mins() { // TODO: change 1min to 15mins..... // visituuid : 2 - 7
-        Calendar calendar = Calendar.getInstance(); // current time and from there evey 30mins notifi will be triggered...
-        calendar.add(Calendar.MINUTE, 30); // So that after 15mins this notifi is triggered and scheduled...
-        // calendar.add(Calendar.MINUTE, 2); // Testing
-
-        Intent intent = new Intent(context, NotificationReceiver.class);
-        intent.putExtra("patientNameTimeline", patientName);
-        intent.putExtra("timeTag", 30);
-        intent.putExtra("patientUuid", patientUuid);
-        intent.putExtra("visitUuid", visitUuid);
-        intent.putExtra("providerID", providerID);
-        intent.putExtra("Stage1_Hour1_1", "Stage1_Hour1_1");
-
-        Log.v("timeline", "patientname_3 " + patientName + " " + patientUuid + " " + visitUuid);
-        Log.v("timeline", "visituuid_int_30min " + visitUuid.replaceAll("[^\\d]", ""));
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(this, Integer.parseInt(visitUuid.replaceAll("[^\\d]", "").substring(2, 7)), intent, NotificationUtils.getPendingIntentFlag()); // to set different alarams for different patients.
-
-    }
 
     @Override
     public void onBackPressed() {
@@ -1364,7 +1328,6 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
         if (isInserted) {
             updateVisitDecisionPendingFlag(); //added for decision pending visits
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
-            cancelStage2_Alarm(); // cancel stage 2 alarm so that again 15mins interval doesnt starts.
             checkInternetAndUploadVisitEncounter(true);
         } else {
             Toast.makeText(context, context.getString(R.string.something_went_wrong), Toast.LENGTH_SHORT).show();
