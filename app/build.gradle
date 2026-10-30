@@ -20,7 +20,7 @@ static def getDateTime() {
 }
 
 android {
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "org.intelehealth.ezazi"
@@ -81,13 +81,6 @@ android {
         }
     }
     namespace 'org.intelehealth.ezazi'
-
-    // To avoid duplication class error
-    configurations.configureEach {
-        resolutionStrategy {
-            force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.10'
-        }
-    }
 
     buildFeatures {
         viewBinding = true
