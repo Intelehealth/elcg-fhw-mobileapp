@@ -69,7 +69,7 @@ open class CallViewModel(
         videoTrackCaptureDefaults = LocalVideoTrackOptions(
             deviceId = "",
             position = CameraPosition.FRONT,
-            captureParams = VideoPreset43.H1440.capture,
+            captureParams = VideoPreset43.H1080.capture,
         ),
         audioTrackPublishDefaults = AudioTrackPublishDefaults(
             audioBitrate = 20_000,

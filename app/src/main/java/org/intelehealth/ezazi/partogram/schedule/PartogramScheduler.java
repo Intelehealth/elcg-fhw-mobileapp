@@ -41,7 +41,7 @@ public final class PartogramScheduler {
     public static final String EXTRA_VISIT_UUID = "visit_uuid";
 
     private static final String DATA_SCHEME = "ezazi";
-    private static final long MIN_DELAY_MILLIS = 1000L;
+    private static final long MIN_DELAY_MILLIS = 60_000L;
 
     private PartogramScheduler() {
     }

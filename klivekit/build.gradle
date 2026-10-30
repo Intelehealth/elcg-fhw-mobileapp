@@ -98,4 +98,5 @@ dependencies {
 
     testApi 'junit:junit:4.13.2'
     androidTestApi 'androidx.test.ext:junit:1.1.5'
+    androidTestApi 'androidx.test:runner:1.5.2'
 }

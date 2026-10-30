@@ -228,15 +228,20 @@ public class CardGenerationEngine {
         String lower = name.toLowerCase();
         String latestEncounterTime = encounterDTO.getEncounterTime();
 
+        boolean alreadyDecisionPending =
+                new VisitAttributeListDAO().isSameOutcomePendingValueExist(visitUuid, "true");
+
         long remainingMinutes;
         if (lower.contains("stage1")) {
-            if (checkVisitEncounterReachToLimitForStage1(name)) return null;
+            if (checkVisitEncounterReachToLimitForStage1(name) && alreadyDecisionPending) return null;
             remainingMinutes = 30 - DateTimeUtils.getMinDiffWithCurrentDate(latestEncounterTime, AppConstants.UTC_FORMAT);
         } else if (lower.contains("stage2")) {
-            if (checkVisitEncounterReachToLimit(name)) return null;
+            if (checkVisitEncounterReachToLimit(name) && alreadyDecisionPending) return null;
             remainingMinutes = 15 - DateTimeUtils.getMinDiffWithCurrentDate(latestEncounterTime, AppConstants.UTC_FORMAT);
         } else if (lower.contains("stage3")) {
-            if (Stage3EncounterHelper.INSTANCE.getNextStage3Encounter(name) == null) return null;
+            if (Stage3EncounterHelper.INSTANCE.getNextStage3Encounter(name) == null && alreadyDecisionPending) {
+                return null;
+            }
             int requiredMinutes = Stage3EncounterHelper.INSTANCE.getRequiredIntervalMinutes(name);
             long elapsed = (System.currentTimeMillis() - convertUtcToMillis(latestEncounterTime)) / (60 * 1000);
             remainingMinutes = requiredMinutes - elapsed;
@@ -261,7 +266,15 @@ public class CardGenerationEngine {
         Log.e(TAG, "New Obs => " + observations.size());
         if (encounters.size() > 0) {
             EncounterDAO encounterDAO = new EncounterDAO();
-            encounterDAO.createBulkEncountersToDB(encounters);
+            ArrayList<EncounterDTO> stillMissing = new ArrayList<>();
+            for (EncounterDTO encounter : encounters) {
+                if (!encounterDAO.isEncounterAlreadyAvailable(encounter.getVisituuid(),
+                        encounter.getEncounterTypeUuid())) {
+                    stillMissing.add(encounter);
+                }
+            }
+            if (stillMissing.isEmpty()) return false;
+            encounterDAO.createBulkEncountersToDB(stillMissing);
             ObsDAO obsDAO = new ObsDAO();
             return obsDAO.insertObsToDb(observations, TAG);
         } else return false;
