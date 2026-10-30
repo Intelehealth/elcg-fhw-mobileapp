@@ -20,6 +20,7 @@ import org.intelehealth.ezazi.database.dao.VisitAttributeListDAO;
 import org.intelehealth.ezazi.database.dao.VisitsDAO;
 import org.intelehealth.ezazi.databinding.MotherDeceasedDialogBinding;
 import org.intelehealth.ezazi.models.dto.ObsDTO;
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.ui.dialog.CustomViewDialogFragment;
 import org.intelehealth.ezazi.ui.validation.FirstLetterUpperCaseInputFilter;
 import org.intelehealth.ezazi.ui.visit.model.VisitOutcome;
@@ -61,6 +62,7 @@ public class VisitCompletionHelper {
                 VisitsDAO visitsDAO = new VisitsDAO();
                 visitsDAO.updateVisitEnddate(visitId, AppConstants.dateAndTimeUtils.currentDateTime());
                 new VisitAttributeListDAO().markVisitAsRead(visitId);
+                PartogramScheduler.cancelFor(context, visitId);
             }
             return encounterUuid;
         } catch (DAOException e) {

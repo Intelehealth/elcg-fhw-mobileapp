@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import org.intelehealth.ezazi.R
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionRecord
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionValues
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionWriter
@@ -189,6 +190,7 @@ class AdmissionDataActivity : BaseActionBarActivity() {
             }
 
             val savedVisitUuid = visitUuid
+            savedVisitUuid?.let { PartogramScheduler.armFor(this@AdmissionDataActivity, it) }
             if (savedVisitUuid == null) {
                 isWriting = false
                 actions.btnNextAddress.isEnabled = true

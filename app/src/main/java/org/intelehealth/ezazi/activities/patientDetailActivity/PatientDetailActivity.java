@@ -50,6 +50,7 @@ import org.intelehealth.ezazi.executor.TaskCompleteListener;
 import org.intelehealth.ezazi.executor.TaskExecutor;
 import org.intelehealth.ezazi.models.Patient;
 import org.intelehealth.ezazi.models.dto.EncounterDTO;
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.models.dto.VisitDTO;
 import org.intelehealth.ezazi.optimized_sync.network.NetworkStatus;
 import org.intelehealth.ezazi.stage3.postpartum.OfflineStage3ViewActivity;
@@ -334,6 +335,9 @@ public class PatientDetailActivity extends BaseActionBarActivity {
             eDTO.setVoided(0);
             try {
                 isInserted = eDAO.createEncountersToDB(eDTO);
+                if (isInserted) {
+                    PartogramScheduler.armFor(this, uuid);
+                }
             } catch (DAOException e) {
                 FirebaseCrashlytics.getInstance().recordException(e);
             }

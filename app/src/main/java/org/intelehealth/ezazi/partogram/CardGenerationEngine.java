@@ -28,6 +28,7 @@ import org.intelehealth.ezazi.database.dao.VisitsDAO;
 import org.intelehealth.ezazi.models.dto.EncounterDTO;
 import org.intelehealth.ezazi.models.dto.ObsDTO;
 import org.intelehealth.ezazi.models.dto.VisitDTO;
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.partogram.utils.Stage3EncounterHelper;
 import org.intelehealth.ezazi.services.firebase_services.FirebaseRealTimeDBUtils;
 import org.intelehealth.ezazi.syncModule.SyncUtils;
@@ -46,24 +47,51 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class CardGenerationEngine {
     private static final String TAG = CardGenerationEngine.class.getName();
-    private static ArrayList<EncounterDTO> encounters;
-    private static ArrayList<ObsDTO> observations;
+    private static final ReentrantLock SCAN_LOCK = new ReentrantLock();
 
     public static void scanForNewCardEligibility() {
-        encounters = new ArrayList<>();
-        observations = new ArrayList<>();
-        // all active visit list
+        runScan(null);
+    }
+
+    /**
+     * Runs the eligibility scan for one visit, or for every visit this device owns when
+     * onlyVisitUuid is null.
+     *
+     * <p>Two callers can now overlap where the old 60-second poll had exactly one, so the
+     * scan is serialised with a non-blocking tryLock: a second caller skips rather than
+     * queues, because it would read the same database state and have nothing to add.
+     */
+    public static void runScan(String onlyVisitUuid) {
+        if (!SCAN_LOCK.tryLock()) {
+            Log.v(TAG, "scan already in progress, skipping");
+            return;
+        }
+        try {
+            performScan(onlyVisitUuid);
+        } finally {
+            SCAN_LOCK.unlock();
+        }
+    }
+
+    private static void performScan(String onlyVisitUuid) {
+        ArrayList<EncounterDTO> encounters = new ArrayList<>();
+        ArrayList<ObsDTO> observations = new ArrayList<>();
         VisitsDAO visitsDAO = new VisitsDAO();
         EncounterDAO encounterDAO = new EncounterDAO();
-        List<VisitDTO> visitDTOList = visitsDAO.getAllActiveVisitByProviderId(new SessionManager(IntelehealthApplication.getAppContext()).getProviderID());
+        String providerId = new SessionManager(IntelehealthApplication.getAppContext()).getProviderID();
+        List<VisitDTO> visitDTOList = visitsDAO.getAllActiveVisitByProviderId(providerId);
         Log.v(TAG, "visitDTOList count - " + visitDTOList.size());
 
+        boolean matchedRequestedVisit = false;
 
         for (int i = 0; i < visitDTOList.size(); i++) {
             String visitUid = visitDTOList.get(i).getUuid();
+            if (onlyVisitUuid != null && !onlyVisitUuid.equals(visitUid)) continue;
+            matchedRequestedVisit = true;
             Log.v(TAG, "visitUid - " + new Gson().toJson(visitDTOList.get(i)));
             Log.v(TAG, "visitUid - " + visitUid);
             EncounterDTO encounterDTO = encounterDAO.getEncounterByVisitUUIDLimit1(visitUid);
@@ -118,12 +146,9 @@ public class CardGenerationEngine {
                                 String nextEncounterTypeName = getNextEncounterTypeName(latestEncounterName);
                                 if (nextEncounterTypeName != null) {
                                     Log.v(TAG, "nextEncounterTypeName - " + nextEncounterTypeName);
-                                    createNewEncounter(visitUid, nextEncounterTypeName);
+                                    createNewEncounter(encounters, observations, providerId, visitUid, nextEncounterTypeName);
                                 }
                             }
-                        } else if (minutes == 29) {
-                            SyncUtils syncUtils = new SyncUtils();
-                            syncUtils.syncBackground();
                         }
                     } else if (latestEncounterName.toLowerCase().contains("stage2")) {
                         //Log.d(TAG, "scanForNewCardEligibility: minutes : " + minutes);
@@ -137,14 +162,11 @@ public class CardGenerationEngine {
                                 String nextEncounterTypeName = getNextEncounterTypeName(latestEncounterName);
                                 if (nextEncounterTypeName != null) {
                                     //Log.v(TAG, "nextEncounterTypeName - " + nextEncounterTypeName);
-                                    createNewEncounter(visitUid, nextEncounterTypeName);
+                                    createNewEncounter(encounters, observations, providerId, visitUid, nextEncounterTypeName);
                                 }
                             }
-                        } else if (minutes == 14) {
-                            SyncUtils syncUtils = new SyncUtils();
-                            syncUtils.syncBackground();
                         }
-                    }else if (latestEncounterName.toLowerCase().contains("stage3")) {
+                    } else if (latestEncounterName.toLowerCase().contains("stage3")) {
                         Log.d(TAG, "scanForNewCardEligibility: in stage 3");
                         int requiredMinutes = Stage3EncounterHelper.INSTANCE.getRequiredIntervalMinutes(latestEncounterName);
 
@@ -160,31 +182,70 @@ public class CardGenerationEngine {
                             if (nextEncounterTypeName == null) {
                                 closeReachToLimitVisit(visitUid);
                             } else {
-                                createNewEncounter(visitUid, nextEncounterTypeName);
+                                createNewEncounter(encounters, observations, providerId, visitUid, nextEncounterTypeName);
                             }
 
-                        } else if (diffMinutes == requiredMinutes - 1) {
-                            new SyncUtils().syncBackground();
                         }
                     }
                 }
             }
         }
 
+        if (onlyVisitUuid != null && !matchedRequestedVisit) {
+            PartogramScheduler.cancelFor(IntelehealthApplication.getAppContext(), onlyVisitUuid);
+            return;
+        }
+
         boolean isInserted = false;
 
         try {
-            isInserted = insertEncounters();
+            isInserted = insertEncounters(encounters, observations);
         } catch (DAOException e) {
             throw new RuntimeException(e);
         }
 
         if (isInserted) {
-//                SyncUtils syncUtils = new SyncUtils();
-//                syncUtils.syncBackground();
+            new SyncUtils().syncBackground();
             alertToCollectHistoryData();
             isNewEncounterCreated();
         }
+    }
+
+    /**
+     * Milliseconds until this visit's next card is due, or null when nothing should be armed
+     * because the sequence has ended or the visit is unreadable.
+     *
+     * <p>Reuses the same elapsed-time maths the scan uses for each stage, so an alarm cannot
+     * be armed on a different clock from the one that decides eligibility.
+     */
+    public static Long nextDueDelayMillis(String visitUuid) {
+        if (visitUuid == null || visitUuid.isEmpty()) return null;
+        EncounterDAO encounterDAO = new EncounterDAO();
+        EncounterDTO encounterDTO = encounterDAO.getEncounterByVisitUUIDLimit1(visitUuid);
+        if (encounterDTO == null || encounterDTO.getEncounterTime() == null) return null;
+        String name = encounterDAO.getEncounterTypeNameByUUID(encounterDTO.getEncounterTypeUuid());
+        if (name == null || name.isEmpty()) return null;
+        String lower = name.toLowerCase();
+        String latestEncounterTime = encounterDTO.getEncounterTime();
+
+        long remainingMinutes;
+        if (lower.contains("stage1")) {
+            if (checkVisitEncounterReachToLimitForStage1(name)) return null;
+            remainingMinutes = 30 - DateTimeUtils.getMinDiffWithCurrentDate(latestEncounterTime, AppConstants.UTC_FORMAT);
+        } else if (lower.contains("stage2")) {
+            if (checkVisitEncounterReachToLimit(name)) return null;
+            remainingMinutes = 15 - DateTimeUtils.getMinDiffWithCurrentDate(latestEncounterTime, AppConstants.UTC_FORMAT);
+        } else if (lower.contains("stage3")) {
+            if (Stage3EncounterHelper.INSTANCE.getNextStage3Encounter(name) == null) return null;
+            int requiredMinutes = Stage3EncounterHelper.INSTANCE.getRequiredIntervalMinutes(name);
+            long elapsed = (System.currentTimeMillis() - convertUtcToMillis(latestEncounterTime)) / (60 * 1000);
+            remainingMinutes = requiredMinutes - elapsed;
+        } else {
+            return null;
+        }
+
+        if (remainingMinutes < 0) remainingMinutes = 0;
+        return remainingMinutes * 60L * 1000L;
     }
 
     private static void isNewEncounterCreated() {
@@ -194,7 +255,8 @@ public class CardGenerationEngine {
         IntelehealthApplication.getAppContext().sendBroadcast(intent);
     }
 
-    private static boolean insertEncounters() throws DAOException {
+    private static boolean insertEncounters(ArrayList<EncounterDTO> encounters,
+                                            ArrayList<ObsDTO> observations) throws DAOException {
         Log.e(TAG, "New Encounters => " + encounters.size());
         Log.e(TAG, "New Obs => " + observations.size());
         if (encounters.size() > 0) {
@@ -218,15 +280,22 @@ public class CardGenerationEngine {
         }
     }
 
-    private static void createNewEncounter(String visit_UUID, String nextEncounterTypeName) {
+    private static void createNewEncounter(ArrayList<EncounterDTO> encounters,
+                                           ArrayList<ObsDTO> observations,
+                                           String providerId,
+                                           String visit_UUID, String nextEncounterTypeName) {
         EncounterDAO encounterDAO = new EncounterDAO();
         EncounterDTO encounterDTO = new EncounterDTO();
         String encounterTypeUuid = encounterDAO.getEncounterTypeUuid(nextEncounterTypeName);
         if (encounterTypeUuid != null && encounterTypeUuid.length() > 0) {
+            if (encounterDAO.isEncounterAlreadyAvailable(visit_UUID, encounterTypeUuid)) {
+                Log.v(TAG, "already present, skipping " + nextEncounterTypeName + " for " + visit_UUID);
+                return;
+            }
             encounterDTO.setUuid(UUID.randomUUID().toString());
             encounterDTO.setVisituuid(visit_UUID);
             encounterDTO.setEncounterTime(DateTimeUtils.getCurrentDateInUTC(AppConstants.UTC_FORMAT));
-            encounterDTO.setProvideruuid(new SessionManager(IntelehealthApplication.getAppContext()).getProviderID());
+            encounterDTO.setProvideruuid(providerId);
             encounterDTO.setEncounterTypeUuid(encounterTypeUuid);
             encounterDTO.setSyncd(false); // false as this is the one that is started and would be pushed in the payload...
             encounterDTO.setVoided(0);
@@ -398,6 +467,7 @@ public class CardGenerationEngine {
 
         return stageNumber == 1 && hourNumber == 15 && cardNumber == 2;
     }
+
     private static long convertUtcToMillis(String lastTime) {
 
         SimpleDateFormat sdf =
