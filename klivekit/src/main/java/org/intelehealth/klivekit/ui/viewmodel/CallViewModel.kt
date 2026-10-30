@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.ajalt.timberkt.Timber
 import com.twilio.audioswitch.AudioDevice
+import io.livekit.android.AudioOptions
 import io.livekit.android.ConnectOptions
 import io.livekit.android.LiveKit
 import io.livekit.android.LiveKitOverrides
@@ -47,8 +48,8 @@ import org.intelehealth.klivekit.utils.AudioType
 import org.intelehealth.klivekit.utils.AudioType.*
 import org.intelehealth.klivekit.utils.extensions.flatMapLatestOrNull
 import org.intelehealth.klivekit.utils.extensions.hide
-import org.webrtc.EglBase
-import org.webrtc.HardwareVideoEncoderFactory
+import livekit.org.webrtc.EglBase
+import livekit.org.webrtc.HardwareVideoEncoderFactory
 import kotlin.coroutines.coroutineContext
 
 open class CallViewModel(
@@ -68,14 +69,14 @@ open class CallViewModel(
         videoTrackCaptureDefaults = LocalVideoTrackOptions(
             deviceId = "",
             position = CameraPosition.FRONT,
-            captureParams = VideoPreset43.FHD.capture,
+            captureParams = VideoPreset43.H1440.capture,
         ),
         audioTrackPublishDefaults = AudioTrackPublishDefaults(
             audioBitrate = 20_000,
             dtx = true,
         ),
         videoTrackPublishDefaults = VideoTrackPublishDefaults(
-            videoEncoding = VideoPreset169.VGA.encoding,
+            videoEncoding = VideoPreset169.H360.encoding,
 //            videoCodec = VideoCodec.VP8.codecName
         ),
         adaptiveStream = true
@@ -87,7 +88,7 @@ open class CallViewModel(
         options = options,
         overrides = LiveKitOverrides(
             okHttpClient = OkHttpClientProvider().provideOkHttpClient(),
-            audioHandler = audioHandler,
+            audioOptions = AudioOptions(audioHandler = audioHandler),
             videoEncoderFactory = HardwareVideoEncoderFactory(
                 EglBase.create().eglBaseContext,
                 false,
@@ -288,7 +289,8 @@ open class CallViewModel(
     private fun manageTrackPublicationOnConnectivityChanged(it: RoomEvent.ConnectionQualityChanged) {
         viewModelScope.launch {
             when (it.quality) {
-                ConnectionQuality.POOR -> {
+                ConnectionQuality.POOR,
+                ConnectionQuality.LOST -> {
                     Timber.e { "${it.quality} => Unpublishing" }
                     room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.let {
                         room.localParticipant.unpublishTrack(it.track!!, false)
@@ -299,14 +301,14 @@ open class CallViewModel(
                 ConnectionQuality.GOOD,
                 ConnectionQuality.UNKNOWN -> {
                     Timber.e { "${it.quality} => republishTracks" }
-                    room.localParticipant.republishTracks()
+                    room.localParticipant.setCameraEnabled(true)
                 }
             }
         }
     }
 
     private suspend fun onDataReceived(roomEvent: RoomEvent.DataReceived) {
-        val identity = roomEvent.participant?.identity ?: "server"
+        val identity = roomEvent.participant?.identity?.value ?: "server"
         val message = roomEvent.data.toString(Charsets.UTF_8)
         mutableDataReceived.emit("$identity: $message")
     }
@@ -354,14 +356,14 @@ open class CallViewModel(
     private fun getRemoteParticipantIdentity(remoteParticipant: Participant) {
         viewModelScope.launch {
             remoteParticipant::identity.flow.collect { identity ->
-                identity?.let { mutableRemoteParticipantIdentity.emit(it) }
+                identity?.let { mutableRemoteParticipantIdentity.emit(it.value) }
             }
         }
     }
 
     private fun observeRemoteParticipantAudioTrack(remoteParticipant: Participant) {
         viewModelScope.launch {
-            remoteParticipant::audioTracks.flow
+            remoteParticipant::audioTrackPublications.flow
                 .flatMapLatest { tracks ->
                     val audioTrack = tracks.firstOrNull()?.first
                     if (audioTrack != null) {
@@ -394,7 +396,7 @@ open class CallViewModel(
     @SuppressLint("FlowDelegateUsageDetector")
     private fun updateVideoTrack(participant: Participant) {
         // observe videoTracks changes.
-        val videoTrackPubFlow = participant::videoTracks.flow
+        val videoTrackPubFlow = participant::videoTrackPublications.flow
             .map { participant to it }
             .flatMapLatest { (participant, videoTracks) ->
                 // Prioritize any screenshare streams.
@@ -467,7 +469,7 @@ open class CallViewModel(
             mutableMicEnabled.postValue(
                 getParticipantStatusMap(
                     localParticipant,
-                    localParticipant.isMicrophoneEnabled()
+                    localParticipant.isMicrophoneEnabled
                 )
             )
 
@@ -475,7 +477,7 @@ open class CallViewModel(
             mutableCameraEnabled.postValue(
                 getParticipantStatusMap(
                     localParticipant,
-                    localParticipant.isCameraEnabled()
+                    localParticipant.isCameraEnabled
                 )
             )
 
@@ -523,7 +525,10 @@ open class CallViewModel(
         val localParticipant = room.localParticipant
         viewModelScope.launch {
             val screencastTrack =
-                localParticipant.createScreencastTrack(mediaProjectionPermissionResultData = mediaProjectionPermissionResultData)
+                localParticipant.createScreencastTrack(
+                    mediaProjectionPermissionResultData = mediaProjectionPermissionResultData,
+                    onStop = {}
+                )
             localParticipant.publishVideoTrack(
                 screencastTrack
             )
@@ -559,7 +564,7 @@ open class CallViewModel(
 
     fun toggleMicrophone() {
         viewModelScope.launch {
-            val enabled = room.localParticipant.isMicrophoneEnabled().not()
+            val enabled = !room.localParticipant.isMicrophoneEnabled
             room.localParticipant.setMicrophoneEnabled(enabled)
             mutableMicEnabled.postValue(getParticipantStatusMap(room.localParticipant, enabled))
         }
@@ -567,7 +572,7 @@ open class CallViewModel(
 
     fun toggleCamera() {
         viewModelScope.launch {
-            val enabled = room.localParticipant.isCameraEnabled().not()
+            val enabled = !room.localParticipant.isCameraEnabled
             room.localParticipant.setCameraEnabled(enabled)
             mutableCameraEnabled.postValue(getParticipantStatusMap(room.localParticipant, enabled))
         }

@@ -378,6 +378,7 @@ abstract class CoreVideoCallActivity : AppCompatActivity() {
             DisconnectReason.STATE_MISMATCH -> showToast("Call disconnected due to room mismatched")
             DisconnectReason.JOIN_FAILURE -> showToast("Call disconnected due to join failure")
             DisconnectReason.UNKNOWN_REASON -> showToast("Call disconnected due to unkhown reason")
+            else -> showToast("Call disconnected")
         }
 
         finish()
