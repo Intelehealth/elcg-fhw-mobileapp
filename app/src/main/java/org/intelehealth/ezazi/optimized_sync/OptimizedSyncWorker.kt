@@ -32,7 +32,7 @@ class OptimizedSyncWorker(
         }
 
         try {
-            setForegroundAsync(foregroundInfo).get()
+            setForegroundAsync(getForegroundInfo()).get()
             val isSyncSuccessful = SyncUtils().periodicSync()
             return if (isSyncSuccessful) Result.success() else Result.retry()
         } catch (e: Exception) {
