@@ -50,6 +50,18 @@
         android:usesCleartextTraffic="true"
         tools:ignore="UnusedAttribute, LockedOrientationActivity, DiscouragedApi"
         tools:replace="allowBackup">
+
+        <!--
+            Shield only, for this release. 23 portrait and 4 landscape locks are ignored
+            on screens >= 600dp from target 36, and tablets are the primary device class.
+            A real adaptive-layout pass over 158 layouts is its own project, and a rushed
+            one on the partogram is a clinical risk. This expires at API 37, so it is
+            deferred work, not avoided work.
+        -->
+        <property
+            android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+            android:value="true" />
+
         <activity
             android:name=".activities.epartogramActivity.OfflineEPartogramViewActivity"
             android:exported="false"
