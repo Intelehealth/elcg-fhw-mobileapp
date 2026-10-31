@@ -25,7 +25,7 @@ android {
     defaultConfig {
         applicationId "org.intelehealth.ezazi"
         minSdk 26
-        targetSdk 34
+        targetSdk 36
         // These are ezaziDefault's versions. It is the isDefault flavour and deliberately declares none of
         // its own -- a flavour declaration would override defaultConfig and silently swallow a bump made
         // here (see bb21866, where a Nepal release bumped this line and became eZazi's version).
