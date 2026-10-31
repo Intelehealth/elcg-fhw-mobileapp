@@ -51,6 +51,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
     public static final String CALL_CHANNEL_ID = "CHANNEL_ID_CALL";
     public static final int CALL_NOTIFICATION_ID = 7001;
+    private static final long RING_TIMEOUT_MILLIS = 45_000L;
 
     private static final String TAG = MyFirebaseMessagingService.class.getSimpleName();
     private static final String ACTION_NAME = "org.intelehealth.app.RTC_MESSAGING_EVENT";
@@ -246,7 +247,8 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
-                .setOngoing(true)
+                .setOngoing(false)
+                .setTimeoutAfter(RING_TIMEOUT_MILLIS)
                 .setContentIntent(fullScreenIntent)
                 .setFullScreenIntent(fullScreenIntent, true);
 

@@ -274,9 +274,19 @@ public class CardGenerationEngine {
                 }
             }
             if (stillMissing.isEmpty()) return false;
+            ArrayList<String> insertedUuids = new ArrayList<>();
+            for (EncounterDTO encounter : stillMissing) {
+                insertedUuids.add(encounter.getUuid());
+            }
+            ArrayList<ObsDTO> pairedObservations = new ArrayList<>();
+            for (ObsDTO obs : observations) {
+                if (insertedUuids.contains(obs.getEncounteruuid())) {
+                    pairedObservations.add(obs);
+                }
+            }
             encounterDAO.createBulkEncountersToDB(stillMissing);
             ObsDAO obsDAO = new ObsDAO();
-            return obsDAO.insertObsToDb(observations, TAG);
+            return obsDAO.insertObsToDb(pairedObservations, TAG);
         } else return false;
     }
 

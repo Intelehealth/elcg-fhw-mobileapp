@@ -27,6 +27,9 @@ public class SupportUtils {
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
+        window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+        window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+
         View root = activity.findViewById(android.R.id.content);
         root.setBackgroundColor(ContextCompat.getColor(activity, R.color.white));
         View footer = null;//activity.findViewById(R.id.bottomNavMenu);
@@ -38,7 +41,8 @@ public class SupportUtils {
         // Apply only bottom inset (not top)
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
 
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
             int bottomInset = Math.max(systemBars.bottom, imeInsets.bottom);
 
@@ -75,7 +79,8 @@ public class SupportUtils {
 
         if (footer != null)
             ViewCompat.setOnApplyWindowInsetsListener(footer, (view, insets) -> {
-                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets systemBars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                 Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
                 int bottomInset = Math.max(systemBars.bottom, imeInsets.bottom);
                 Timber.tag("SupportUtils").v("FOOTER - Activity" + activity.getLocalClassName() + "systemBars.bottom: " + systemBars.bottom + ", imeInsets.bottom: " + imeInsets.bottom + ", applied bottomInset: " + bottomInset);
