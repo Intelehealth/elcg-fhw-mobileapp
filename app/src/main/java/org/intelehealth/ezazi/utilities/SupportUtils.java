@@ -28,10 +28,8 @@ public class SupportUtils {
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
-        window.setStatusBarColor(ContextCompat.getColor(activity, R.color.white));
-        window.setNavigationBarColor(ContextCompat.getColor(activity, R.color.white));
-
         View root = activity.findViewById(android.R.id.content);
+        root.setBackgroundColor(ContextCompat.getColor(activity, R.color.white));
         View footer = activity.findViewById(R.id.bottomNavMenu);
         View appBar = activity.findViewById(R.id.simpleAppBar); // if exists
         // Set dark icons

@@ -333,11 +333,6 @@ public class SplashActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
-        super.onBackPressed();
-    }
-
     private void showPermissionDeniedAlert(String[] permissions) {
 
         Fragment existing =

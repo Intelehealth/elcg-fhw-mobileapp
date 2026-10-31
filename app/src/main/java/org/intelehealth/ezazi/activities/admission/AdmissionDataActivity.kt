@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import org.intelehealth.ezazi.R
 import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler
+import org.intelehealth.ezazi.utilities.SupportUtils
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionRecord
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionValues
 import org.intelehealth.ezazi.activities.admission.persistence.AdmissionWriter
@@ -88,6 +89,7 @@ class AdmissionDataActivity : BaseActionBarActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAdmissionDataBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SupportUtils.enableProperPadding(this@AdmissionDataActivity)
         super.initializeNetworkBannerComponents()
 
         setupActionBar()

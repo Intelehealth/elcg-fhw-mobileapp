@@ -63,6 +63,7 @@ import org.intelehealth.ezazi.database.dao.VisitsDAO;
 import org.intelehealth.ezazi.databinding.DialogOutOfTimeEzaziBinding;
 import org.intelehealth.ezazi.enums.StageEnum;
 import org.intelehealth.ezazi.models.FamilyMemberRes;
+import androidx.activity.OnBackPressedCallback;
 import org.intelehealth.ezazi.models.dto.EncounterDTO;
 import org.intelehealth.ezazi.models.dto.ObsDTO;
 import org.intelehealth.ezazi.models.dto.PatientAttributesDTO;
@@ -220,6 +221,19 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
         super.onCreate(savedInstanceState);
         setupActionBar();
         enableProperPadding(TimelineVisitSummaryActivity.this);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (whichScreenUserCameFromTag.equals("new") || whichScreenUserCameFromTag.equals("shiftChange")) {
+                    Intent intent = new Intent(TimelineVisitSummaryActivity.this, HomeActivity.class);
+                    intent.putExtra(AppConstants.REFRESH_SCREEN_EVENT, true);
+                    startActivity(intent);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
         encounterDAO = new EncounterDAO();
         initUI();
         calculateStageDurationsAndShowDialog();
@@ -1297,16 +1311,6 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
 //        }*/
 //    }
 
-    @Override
-    public void onBackPressed() {
-        if (whichScreenUserCameFromTag.equals("new") || whichScreenUserCameFromTag.equals("shiftChange")) {
-            Intent intent = new Intent(this, HomeActivity.class);
-            intent.putExtra(AppConstants.REFRESH_SCREEN_EVENT, true);
-            startActivity(intent);
-        } else {
-            super.onBackPressed();
-        }
-    }
 
     @Override
     protected void onStart() { // when finish() called in Epartogram screen than onStart() is called here.

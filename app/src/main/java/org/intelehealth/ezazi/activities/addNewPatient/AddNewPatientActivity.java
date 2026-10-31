@@ -2,6 +2,8 @@ package org.intelehealth.ezazi.activities.addNewPatient;
 
 import static org.intelehealth.ezazi.utilities.SupportUtils.enableProperPadding;
 
+import androidx.activity.OnBackPressedCallback;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -198,6 +200,20 @@ public class AddNewPatientActivity extends BaseActionBarActivity implements Regi
         initUI();
         setupActionBar();
         enableProperPadding(AddNewPatientActivity.this);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                ConfirmationDialogFragment dialog = new ConfirmationDialogFragment.Builder(AddNewPatientActivity.this)
+                        .content(getString(R.string.are_you_want_go_back))
+                        .positiveButtonLabel(R.string.yes)
+                        .build();
+                dialog.setListener(() -> {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                });
+                dialog.show(getSupportFragmentManager(), dialog.getClass().getCanonicalName());
+            }
+        });
     }
 
     @Override
@@ -333,44 +349,6 @@ public class AddNewPatientActivity extends BaseActionBarActivity implements Regi
                     .commit();
         }
     */
-    @Override
-    public void onBackPressed() {
-        ConfirmationDialogFragment dialog = new ConfirmationDialogFragment.Builder(this)
-                .content(getString(R.string.are_you_want_go_back))
-                .positiveButtonLabel(R.string.yes)
-                .build();
-
-        dialog.setListener(() -> {
-            getOnBackPressedDispatcher().onBackPressed();
-        });
-
-        dialog.show(getSupportFragmentManager(), dialog.getClass().getCanonicalName());
-
-//        MaterialAlertDialogBuilder alertdialogBuilder = new MaterialAlertDialogBuilder(this);
-//        alertdialogBuilder.setMessage();
-//        alertdialogBuilder.setPositiveButton(R.string.generic_yes, new DialogInterface.OnClickListener() {
-//            @Override
-//            public void onClick(DialogInterface dialogInterface, int i) {
-//                Intent i_back = new Intent(getApplicationContext(), HomeActivity.class);
-//                startActivity(i_back);
-//            }
-//        });
-//        alertdialogBuilder.setNegativeButton(R.string.generic_no, null);
-//
-//        AlertDialog alertDialog = alertdialogBuilder.create();
-//        alertDialog.show();
-//
-//        Button positiveButton = alertDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE);
-//        Button negativeButton = alertDialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
-//
-//        positiveButton.setTextColor(getResources().getColor(R.color.colorPrimary));
-//        //positiveButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-//
-//        negativeButton.setTextColor(getResources().getColor(R.color.colorPrimary));
-//        //negativeButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-//        IntelehealthApplication.setAlertDialogCustomTheme(this, alertDialog);
-    }
-
     @Override
     public void onNetworkAvailable(@NotNull NetworkStatus status) {
         super.onNetworkAvailable(status);

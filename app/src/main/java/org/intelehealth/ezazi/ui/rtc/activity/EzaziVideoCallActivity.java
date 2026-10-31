@@ -2,6 +2,9 @@ package org.intelehealth.ezazi.ui.rtc.activity;
 
 import static org.intelehealth.ezazi.utilities.SupportUtils.enableProperPadding;
 
+import androidx.core.app.NotificationManagerCompat;
+import org.intelehealth.ezazi.services.firebase_services.MyFirebaseMessagingService;
+
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -91,6 +94,8 @@ public class EzaziVideoCallActivity extends CoreVideoCallActivity {
 
         getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
         enableProperPadding(EzaziVideoCallActivity.this);
+        NotificationManagerCompat.from(this)
+                .cancel(MyFirebaseMessagingService.CALL_NOTIFICATION_ID);
     }
 
     private void setupActionBar() {

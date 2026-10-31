@@ -49,6 +49,9 @@ import org.intelehealth.klivekit.utils.Manager;
 
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
+    public static final String CALL_CHANNEL_ID = "CHANNEL_ID_CALL";
+    public static final int CALL_NOTIFICATION_ID = 7001;
+
     private static final String TAG = MyFirebaseMessagingService.class.getSimpleName();
     private static final String ACTION_NAME = "org.intelehealth.app.RTC_MESSAGING_EVENT";
 
@@ -92,6 +95,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 }
                 int callState = ((TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE)).getCallState();
                 if (callState == TelephonyManager.CALL_STATE_IDLE) {
+                    showIncomingCallNotification(in, doctorName);
                     startActivity(in);
                 } else {
                     sendNotification(remoteMessage, null);
@@ -218,6 +222,48 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
     //This method is only generating push notification
     //It is same as we did in earlier posts
+
+    /**
+     * Posts the incoming call as a full-screen-intent notification before trying to launch the
+     * call screen directly.
+     *
+     * <p>From target 36 an app may not start an activity from the background, so the bare
+     * startActivity on the message path would simply lose the call. A CATEGORY_CALL
+     * notification carrying a full-screen intent is the sanctioned replacement: the system
+     * launches the call screen itself when the device is locked, and shows a heads-up the
+     * nurse can tap when it is not. The direct launch is kept so behaviour is unchanged
+     * wherever it still works; {@link #CALL_NOTIFICATION_ID} is cancelled by the call screen
+     * once it is up.
+     */
+    private void showIncomingCallNotification(Intent callIntent, String doctorName) {
+        PendingIntent fullScreenIntent = PendingIntent.getActivity(
+                this, CALL_NOTIFICATION_ID, callIntent, NotificationUtils.getPendingIntentFlag());
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CALL_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText(doctorName == null ? "" : doctorName)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setOngoing(true)
+                .setContentIntent(fullScreenIntent)
+                .setFullScreenIntent(fullScreenIntent, true);
+
+        NotificationManagerCompat manager = NotificationManagerCompat.from(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CALL_CHANNEL_ID, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Incoming video calls from the doctor");
+            manager.createNotificationChannel(channel);
+        }
+        try {
+            manager.notify(CALL_NOTIFICATION_ID, builder.build());
+        } catch (SecurityException e) {
+            Log.e(TAG, "cannot post the incoming call notification", e);
+        }
+    }
+
     private void sendNotification(RemoteMessage remoteMessage, PendingIntent pendingIntent) {
         String messageTitle = remoteMessage.getNotification().getTitle();
         String messageBody = remoteMessage.getNotification().getBody();

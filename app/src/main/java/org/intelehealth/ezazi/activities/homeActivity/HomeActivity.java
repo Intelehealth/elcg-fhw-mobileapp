@@ -101,6 +101,7 @@ import org.intelehealth.ezazi.models.dto.ProviderDTO;
 import org.intelehealth.ezazi.models.dto.VisitDTO;
 import org.intelehealth.ezazi.optimized_sync.OptimizedSyncWorker;
 import org.intelehealth.ezazi.optimized_sync.network.NetworkStatus;
+import androidx.activity.OnBackPressedCallback;
 import org.intelehealth.ezazi.partogram.PartogramConstants;
 import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.services.firebase_services.DeviceInfoUtils;
@@ -809,6 +810,13 @@ public class HomeActivity extends BaseActivity implements SearchView.OnQueryText
             sync();
         }
         enableProperPadding(HomeActivity.this);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                showConfirmationDialog(0, R.string.sure_to_exit, R.string.generic_yes,
+                        () -> moveTaskToBack(true));
+            }
+        });
         calculateRiskForAllVisits();
     }
 
@@ -1711,11 +1719,6 @@ public class HomeActivity extends BaseActivity implements SearchView.OnQueryText
         return true;
     }
 
-    @SuppressLint("MissingSuperCall")
-    @Override
-    public void onBackPressed() {
-        showConfirmationDialog(0, R.string.sure_to_exit, R.string.generic_yes, () -> moveTaskToBack(true));
-    }
 
 
 //    private void getMindmapDownloadURL(String url, String key) {

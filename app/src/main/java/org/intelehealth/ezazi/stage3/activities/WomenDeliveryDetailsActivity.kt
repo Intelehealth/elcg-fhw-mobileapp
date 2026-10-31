@@ -511,11 +511,6 @@ class WomenDeliveryDetailsActivity : AppCompatActivity() {
         return "{ ${jsonParts.joinToString(", ")} }"
     }
 
-    override fun onBackPressed() {
-        super.onBackPressed()
-        showBackConfirmationDialog()
-    }
-
     private fun createEncounterDto(): EncounterDTO {
         return EncounterDTO().apply {
             uuid = UUID.randomUUID().toString()

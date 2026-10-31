@@ -2,6 +2,14 @@
 
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.MaterialComponents.Light.DarkActionBar">
+        <!--
+            Pinned false to keep the pre-target-36 vertical text metrics. It defaults to true
+            from target 36, which raises line height for Indic scripts and shifts every layout
+            tuned against the old metrics. Like the orientation shield, this holds appearance
+            steady for this release rather than fixing the layouts, and should be revisited
+            with a proper pass over the 10 Indic locales.
+        -->
+        <item name="android:elegantTextHeight">false</item>
         <item name="android:statusBarColor">@color/colorPrimaryDark</item>
 <!--        <item name="statusBarColor">@color/colorPrimaryDark</item>-->
         <!-- Customize your theme here. -->

@@ -49,6 +49,7 @@ import org.intelehealth.ezazi.database.dao.VisitsDAO;
 import org.intelehealth.ezazi.executor.TaskCompleteListener;
 import org.intelehealth.ezazi.executor.TaskExecutor;
 import org.intelehealth.ezazi.models.Patient;
+import androidx.activity.OnBackPressedCallback;
 import org.intelehealth.ezazi.models.dto.EncounterDTO;
 import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.models.dto.VisitDTO;
@@ -223,6 +224,15 @@ public class PatientDetailActivity extends BaseActionBarActivity {
         super.onCreate(savedInstanceState);
         setupActionBar();
         enableProperPadding(PatientDetailActivity.this);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Intent intent = new Intent(PatientDetailActivity.this, SearchPatientActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            }
+        });
 
         sessionManager = new SessionManager(this);
         String language = sessionManager.getAppLanguage();
@@ -969,14 +979,6 @@ public class PatientDetailActivity extends BaseActionBarActivity {
         return bedNumber;
     }
 
-    @SuppressLint("MissingSuperCall")
-    @Override
-    public void onBackPressed() {
-        Intent intent = new Intent(PatientDetailActivity.this, SearchPatientActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
-    }
 
     @Override
     public void onNetworkAvailable(@NotNull NetworkStatus status) {
