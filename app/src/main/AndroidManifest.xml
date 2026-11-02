@@ -23,6 +23,14 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!--
+        LiveKit 2.x ships screen sharing this app cannot reach. Removing this permission alone
+        does not keep the app out of Play's foreground-service-type declaration: that is driven
+        by the type declared on LiveKit's ScreenCaptureService, which is removed further down.
+    -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -276,6 +284,19 @@
                 android:resource="@xml/authenticator" />
         </service>
         <service android:name=".services.MyIntentService" />
+
+        <!--
+            LiveKit 2.x declares this with android:foregroundServiceType="mediaProjection".
+            CallViewModel.startScreenCapture and stopScreenCapture are the only code that would
+            reach it and neither has a caller anywhere in either module, nor is there a
+            screen-share control in any layout. Removed together with the matching permission
+            above so the merged manifest declares no foreground service type this app cannot
+            start: Play reads the declared type off this element, not off the permission.
+        -->
+        <service
+            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+            tools:node="remove" />
+
         <!-- Firebase Services -->
         <service
             android:name=".services.firebase_services.MyFirebaseMessagingService"
