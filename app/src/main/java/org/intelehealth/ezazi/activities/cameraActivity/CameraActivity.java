@@ -22,6 +22,8 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.camera.core.Camera;
+import androidx.camera.core.CameraInfoUnavailableException;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ImageCapture;
 import androidx.camera.core.ImageCaptureException;
@@ -114,6 +116,10 @@ public class CameraActivity extends AppCompatActivity {
     private ImageCapture mImageCapture;
     private ProcessCameraProvider mCameraProvider;
     private int mCurrentFlash;
+    private int mLensFacing = CameraSelector.LENS_FACING_BACK;
+    private boolean mHasFrontCamera;
+    private boolean mHasBackCamera = true;
+    private boolean mHasFlashUnit = true;
 
     private Handler mBackgroundHandler;
 
@@ -377,6 +383,15 @@ public class CameraActivity extends AppCompatActivity {
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem switchCamera = menu.findItem(R.id.switch_camera);
+        if (switchCamera != null) switchCamera.setVisible(mHasFrontCamera && mHasBackCamera);
+        MenuItem flash = menu.findItem(R.id.switch_flash);
+        if (flash != null) flash.setVisible(mHasFlashUnit);
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case R.id.switch_flash:
@@ -386,6 +401,12 @@ public class CameraActivity extends AppCompatActivity {
                     item.setIcon(FLASH_ICONS[mCurrentFlash]);
                     mImageCapture.setFlashMode(FLASH_OPTIONS[mCurrentFlash]);
                 }
+                return true;
+            case R.id.switch_camera:
+                mLensFacing = mLensFacing == CameraSelector.LENS_FACING_BACK
+                        ? CameraSelector.LENS_FACING_FRONT
+                        : CameraSelector.LENS_FACING_BACK;
+                bindUseCases();
                 return true;
         }
         return super.onOptionsItemSelected(item);
@@ -417,6 +438,7 @@ public class CameraActivity extends AppCompatActivity {
         future.addListener(() -> {
             try {
                 mCameraProvider = future.get();
+                probeAvailableCameras();
                 bindUseCases();
             } catch (ExecutionException | InterruptedException e) {
                 Log.e(TAG, "camera provider unavailable", e);
@@ -440,9 +462,40 @@ public class CameraActivity extends AppCompatActivity {
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setFlashMode(FLASH_OPTIONS[mCurrentFlash])
                 .build();
+        CameraSelector cameraSelector = new CameraSelector.Builder()
+                .requireLensFacing(mLensFacing)
+                .build();
         mCameraProvider.unbindAll();
-        mCameraProvider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, mImageCapture);
+        try {
+            Camera camera = mCameraProvider.bindToLifecycle(this, cameraSelector, preview, mImageCapture);
+            mHasFlashUnit = camera.getCameraInfo().hasFlashUnit();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Log.e(TAG, "cannot bind camera facing " + mLensFacing, e);
+            FirebaseCrashlytics.getInstance().recordException(e);
+            Toast.makeText(this, R.string.error_no_camera, Toast.LENGTH_SHORT).show();
+        }
+        invalidateOptionsMenu();
         fabClickFlag = true;
+    }
+
+    /**
+     * Camera switching never existed on the cameraview implementation this screen replaced, so
+     * the control only appears where it can do something: a device that reports both a front and
+     * a back camera. The flash control is hidden the same way when the bound camera has no flash
+     * unit, which most front cameras do not.
+     */
+    private void probeAvailableCameras() {
+        try {
+            mHasBackCamera = mCameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA);
+            mHasFrontCamera = mCameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA);
+        } catch (CameraInfoUnavailableException e) {
+            Log.w(TAG, "could not enumerate cameras", e);
+            mHasBackCamera = true;
+            mHasFrontCamera = false;
+        }
+        if (!mHasBackCamera && mHasFrontCamera) {
+            mLensFacing = CameraSelector.LENS_FACING_FRONT;
+        }
     }
 
     @OnShowRationale(Manifest.permission.CAMERA)
