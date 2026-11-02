@@ -119,7 +119,7 @@ public class CameraActivity extends AppCompatActivity {
     private int mLensFacing = CameraSelector.LENS_FACING_BACK;
     private boolean mHasFrontCamera;
     private boolean mHasBackCamera = true;
-    private boolean mHasFlashUnit = true;
+    private boolean mHasFlashUnit;
 
     private Handler mBackgroundHandler;
 
