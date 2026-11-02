@@ -14,7 +14,6 @@ import android.os.HandlerThread;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -23,11 +22,21 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
+import androidx.camera.core.ImageProxy;
+import androidx.camera.core.Preview;
+import androidx.camera.core.resolutionselector.AspectRatioStrategy;
+import androidx.camera.core.resolutionselector.ResolutionSelector;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
+import androidx.core.content.ContextCompat;
 import androidx.exifinterface.media.ExifInterface;
 
-import com.google.android.cameraview.CameraView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 import java.io.File;
@@ -35,6 +44,8 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.util.concurrent.ExecutionException;
 
 import org.intelehealth.ezazi.R;
 import org.intelehealth.ezazi.app.AppConstants;
@@ -48,6 +59,21 @@ import permissions.dispatcher.OnShowRationale;
 import permissions.dispatcher.PermissionRequest;
 import permissions.dispatcher.RuntimePermissions;
 
+/**
+ * Full-screen capture screen for the patient profile photo.
+ *
+ * Built on CameraX. It previously used com.google.android.cameraview, Google's archived 2018
+ * library, whose Camera2.collectCameraInfo removes entries from an ArrayMap while iterating it.
+ * That was silently tolerated by androidx.collection 1.1.0, whose keyAt did no bounds check, and
+ * became a fatal IllegalArgumentException once appcompat 1.7.1 and material 1.12.0 pulled in the
+ * Kotlin rewrite of androidx.collection, which checks.
+ *
+ * The capture contract is unchanged: callers pass SET_IMAGE_NAME and read the absolute path of the
+ * written file back from the "RESULT" extra. The file is still written to
+ * AppConstants.IMAGE_PATH + name + ".jpg", still rotated upright from its EXIF tag, still scaled
+ * into a 612x816 box and still compressed as JPEG at quality 95, so everything downstream of this
+ * screen sees the same bytes in the same place as before.
+ */
 @RuntimePermissions
 public class CameraActivity extends AppCompatActivity {
 
@@ -68,9 +94,9 @@ public class CameraActivity extends AppCompatActivity {
      */
     public static final String SHOW_DIALOG_MESSAGE = "DEFAULT_DLG";
     private static final int[] FLASH_OPTIONS = {
-            CameraView.FLASH_AUTO,
-            CameraView.FLASH_OFF,
-            CameraView.FLASH_ON,
+            ImageCapture.FLASH_MODE_AUTO,
+            ImageCapture.FLASH_MODE_OFF,
+            ImageCapture.FLASH_MODE_ON,
     };
     private static final int[] FLASH_ICONS = {
             R.drawable.ic_flash_auto,
@@ -83,8 +109,10 @@ public class CameraActivity extends AppCompatActivity {
             R.string.flash_on,
     };
     private final String TAG = CameraActivity.class.getSimpleName();
-    private CameraView mCameraView;
+    private PreviewView mPreviewView;
     private FloatingActionButton mFab;
+    private ImageCapture mImageCapture;
+    private ProcessCameraProvider mCameraProvider;
     private int mCurrentFlash;
 
     private Handler mBackgroundHandler;
@@ -97,37 +125,42 @@ public class CameraActivity extends AppCompatActivity {
     private String mFilePath = null;
     private boolean fabClickFlag = true;
 
-    private final CameraView.Callback mCallback
-            = new CameraView.Callback() {
+    private final ImageCapture.OnImageCapturedCallback mCaptureCallback
+            = new ImageCapture.OnImageCapturedCallback() {
 
         @Override
-        public void onCameraOpened(CameraView cameraView) {
-            Log.d(TAG, "onCameraOpened");
-        }
-
-        @Override
-        public void onCameraClosed(CameraView cameraView) {
-            Log.d(TAG, "onCameraClosed");
-        }
-
-        @Override
-        public void onPictureTaken(CameraView cameraView, final byte[] data) {
+        public void onCaptureSuccess(@NonNull ImageProxy image) {
+            byte[] data = toByteArray(image);
+            image.close();
             Log.d(TAG, "onPictureTaken " + data.length);
-            Toast.makeText(cameraView.getContext(), R.string.picture_taken, Toast.LENGTH_SHORT)
+            Toast.makeText(CameraActivity.this, R.string.picture_taken, Toast.LENGTH_SHORT)
                     .show();
-            //compressImageAndSave(data);
-            // check and correct the image rotation
             try {
                 Bitmap bitmap = BitmapUtils.rotateImageIfRequired(data);
                 compressImageAndSave(bitmap);
             } catch (IOException e) {
                 e.printStackTrace();
+                fabClickFlag = true;
             }
+        }
 
+        @Override
+        public void onError(@NonNull ImageCaptureException exception) {
+            Log.e(TAG, "capture failed", exception);
+            FirebaseCrashlytics.getInstance().recordException(exception);
+            fabClickFlag = true;
+            Toast.makeText(CameraActivity.this, R.string.something_went_wrong, Toast.LENGTH_SHORT).show();
         }
 
     };
 
+    private static byte[] toByteArray(ImageProxy image) {
+        ByteBuffer buffer = image.getPlanes()[0].getBuffer();
+        buffer.rewind();
+        byte[] data = new byte[buffer.remaining()];
+        buffer.get(data);
+        return data;
+    }
 
     void compressImageAndSave(Bitmap bitmap) {
         getBackgroundHandler().post(new Runnable() {
@@ -309,7 +342,7 @@ public class CameraActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_camera);
-        mCameraView = findViewById(R.id.camera_surface_CameraView);
+        mPreviewView = findViewById(R.id.camera_surface_CameraView);
         mFab = findViewById(R.id.take_picture);
 
 
@@ -321,12 +354,11 @@ public class CameraActivity extends AppCompatActivity {
 
         }
 
-        if (mCameraView != null) mCameraView.addCallback(mCallback);
         if (mFab != null) {
             mFab.setOnClickListener(v -> {
-                if (mCameraView != null && fabClickFlag == true) {
+                if (mImageCapture != null && fabClickFlag == true) {
                     fabClickFlag = false;
-                    mCameraView.takePicture();
+                    mImageCapture.takePicture(ContextCompat.getMainExecutor(this), mCaptureCallback);
                 }
             });
         }
@@ -335,14 +367,7 @@ public class CameraActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (mCameraView != null) mCameraView.stop();
         CameraActivityPermissionsDispatcher.startCameraWithPermissionCheck(this);
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        if (mCameraView != null) mCameraView.stop();
     }
 
     @Override
@@ -355,11 +380,11 @@ public class CameraActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case R.id.switch_flash:
-                if (mCameraView != null) {
+                if (mImageCapture != null) {
                     mCurrentFlash = (mCurrentFlash + 1) % FLASH_OPTIONS.length;
                     item.setTitle(FLASH_TITLES[mCurrentFlash]);
                     item.setIcon(FLASH_ICONS[mCurrentFlash]);
-                    mCameraView.setFlash(FLASH_OPTIONS[mCurrentFlash]);
+                    mImageCapture.setFlashMode(FLASH_OPTIONS[mCurrentFlash]);
                 }
                 return true;
         }
@@ -387,8 +412,37 @@ public class CameraActivity extends AppCompatActivity {
             AlertDialog dialog = builder.show();
             IntelehealthApplication.setAlertDialogCustomTheme(this, dialog);
         }
-        if (mCameraView != null)
-            mCameraView.start();
+        if (mPreviewView == null) return;
+        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
+        future.addListener(() -> {
+            try {
+                mCameraProvider = future.get();
+                bindUseCases();
+            } catch (ExecutionException | InterruptedException e) {
+                Log.e(TAG, "camera provider unavailable", e);
+                FirebaseCrashlytics.getInstance().recordException(e);
+                Toast.makeText(this, R.string.error_no_camera, Toast.LENGTH_SHORT).show();
+            }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void bindUseCases() {
+        if (mCameraProvider == null) return;
+        ResolutionSelector selector = new ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                .build();
+        Preview preview = new Preview.Builder()
+                .setResolutionSelector(selector)
+                .build();
+        preview.setSurfaceProvider(mPreviewView.getSurfaceProvider());
+        mImageCapture = new ImageCapture.Builder()
+                .setResolutionSelector(selector)
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setFlashMode(FLASH_OPTIONS[mCurrentFlash])
+                .build();
+        mCameraProvider.unbindAll();
+        mCameraProvider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, mImageCapture);
+        fabClickFlag = true;
     }
 
     @OnShowRationale(Manifest.permission.CAMERA)

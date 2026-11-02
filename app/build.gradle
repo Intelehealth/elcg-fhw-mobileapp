@@ -121,7 +121,11 @@ dependencies {
     //Uncomment below line to enable multidex support for Kitkat
     implementation 'androidx.multidex:multidex:2.0.1'
     //camera view
-    implementation 'com.github.google:cameraview:9bbe07ba44'
+    def cameraxVersion = '1.6.2'
+    implementation "androidx.camera:camera-core:$cameraxVersion"
+    implementation "androidx.camera:camera-camera2:$cameraxVersion"
+    implementation "androidx.camera:camera-lifecycle:$cameraxVersion"
+    implementation "androidx.camera:camera-view:$cameraxVersion"
     //Google Guava
     implementation 'com.google.guava:guava:27.1-jre'
     //Parse SDK
