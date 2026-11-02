@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.textfield.TextInputLayout
@@ -394,6 +395,7 @@ class WomenDeliveryDetailsActivity : AppCompatActivity() {
 
         viewModel.saveResult.observe(this) { success ->
             if (success) {
+                visitUuid?.let { PartogramScheduler.armFor(this@WomenDeliveryDetailsActivity, it) }
                 Toast.makeText(this, getString(R.string.delivery_outcome_msg), Toast.LENGTH_SHORT)
                     .show()
                 val syncUtils = SyncUtils()
@@ -694,12 +696,15 @@ class WomenDeliveryDetailsActivity : AppCompatActivity() {
 
     private fun setInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.layoutParentDeliveryOutcome)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(
-                systemBars.left,
-                systemBars.top,
-                systemBars.right,
-                systemBars.bottom
+                bars.left,
+                bars.top,
+                bars.right,
+                maxOf(bars.bottom, ime.bottom)
             )
             insets
         }

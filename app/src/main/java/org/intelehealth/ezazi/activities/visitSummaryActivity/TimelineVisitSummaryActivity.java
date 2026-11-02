@@ -65,6 +65,7 @@ import org.intelehealth.ezazi.enums.StageEnum;
 import org.intelehealth.ezazi.models.FamilyMemberRes;
 import androidx.activity.OnBackPressedCallback;
 import org.intelehealth.ezazi.models.dto.EncounterDTO;
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.models.dto.ObsDTO;
 import org.intelehealth.ezazi.models.dto.PatientAttributesDTO;
 import org.intelehealth.ezazi.models.dto.ProviderDTO;
@@ -1132,6 +1133,7 @@ public class TimelineVisitSummaryActivity extends BaseActionBarActivity {
             String encounterUuid = UUID.randomUUID().toString();
             new ObsDAO().createEncounterType(encounterUuid, EncounterDTO.Type.NORMAL.name(), sessionManager.getCreatorID(), TAG);
             createNewEncounter(encounterUuid, visitUuid, "Stage2_Hour1_1");
+            PartogramScheduler.armFor(TimelineVisitSummaryActivity.this, visitUuid);
             fetchAllEncountersFromVisitForTimelineScreen(visitUuid);
             stageNo = 2;
             endStageButton.setText(context.getResources().getText(R.string.end2StageButton));

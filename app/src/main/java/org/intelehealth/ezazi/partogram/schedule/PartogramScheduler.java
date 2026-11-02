@@ -15,6 +15,8 @@ import org.intelehealth.ezazi.utilities.NotificationUtils;
 import org.intelehealth.ezazi.utilities.SessionManager;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Single entry point for arming, re-arming and cancelling the partogram card cycle.
@@ -42,6 +44,8 @@ public final class PartogramScheduler {
 
     private static final String DATA_SCHEME = "ezazi";
     private static final long MIN_DELAY_MILLIS = 60_000L;
+
+    private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private PartogramScheduler() {
     }
@@ -101,12 +105,14 @@ public final class PartogramScheduler {
      * chains broken by reboot, process death or an OEM battery manager dropping an alarm.
      */
     public static void armAllActive(Context context) {
-        String providerId = new SessionManager(context).getProviderID();
-        if (providerId == null || providerId.isEmpty()) return;
-        List<VisitDTO> visits = new VisitsDAO().getAllActiveVisitByProviderId(providerId);
-        for (VisitDTO visit : visits) {
-            armFor(context, visit.getUuid());
-        }
+        IO_EXECUTOR.execute(() -> {
+            String providerId = new SessionManager(context).getProviderID();
+            if (providerId == null || providerId.isEmpty()) return;
+            List<VisitDTO> visits = new VisitsDAO().getAllActiveVisitByProviderId(providerId);
+            for (VisitDTO visit : visits) {
+                armFor(context, visit.getUuid());
+            }
+        });
     }
 
     /**

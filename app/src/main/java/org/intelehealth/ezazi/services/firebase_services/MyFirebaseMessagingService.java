@@ -253,6 +253,13 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setFullScreenIntent(fullScreenIntent, true);
 
         NotificationManagerCompat manager = NotificationManagerCompat.from(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            NotificationManager system = getSystemService(NotificationManager.class);
+            if (system != null && !system.canUseFullScreenIntent()) {
+                Log.w(TAG, "full-screen intent not permitted; the incoming call will "
+                        + "appear as a heads-up only and will not show on a locked screen");
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CALL_CHANNEL_ID, "Incoming calls", NotificationManager.IMPORTANCE_HIGH);
