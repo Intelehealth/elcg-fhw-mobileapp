@@ -19,10 +19,14 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!--
+        The partogram cycle needs exact alarms, but USE_EXACT_ALARM must not come back:
+        Play restricts it to apps whose core functionality is an alarm clock or a calendar,
+        and declaring it blocks the release. SCHEDULE_EXACT_ALARM gives the same capability
+        and is granted by the user instead. It is not pre-granted on API 33+, so
+        PartogramScheduler falls back to an inexact alarm when the grant is absent.
+    -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!--
         LiveKit 2.x ships screen sharing this app cannot reach. Removing this permission alone
         does not keep the app out of Play's foreground-service-type declaration: that is driven
