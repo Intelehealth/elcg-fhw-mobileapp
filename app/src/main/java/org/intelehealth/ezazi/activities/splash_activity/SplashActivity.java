@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
@@ -40,6 +41,7 @@ import org.intelehealth.ezazi.activities.loginActivity.LoginActivity;
 import org.intelehealth.ezazi.activities.setupActivity.SetupActivity;
 import org.intelehealth.ezazi.dataMigration.SmoothUpgrade;
 import org.intelehealth.ezazi.services.firebase_services.TokenRefreshUtils;
+import org.intelehealth.ezazi.partogram.schedule.PartogramScheduler;
 import org.intelehealth.ezazi.ui.dialog.ConfirmationDialogFragment;
 import org.intelehealth.ezazi.ui.dialog.PermissionRequiredDialog;
 import org.intelehealth.ezazi.utilities.Logger;
@@ -51,6 +53,9 @@ import java.util.Locale;
 
 
 public class SplashActivity extends AppCompatActivity {
+
+    private static final String TAG_EXACT_ALARM_GATE = "ExactAlarmGate";
+    private boolean awaitingExactAlarmGrant = false;
     private static final int GROUP_PERMISSION_REQUEST = 1000;
     SessionManager sessionManager = null;
     //    ProgressDialog TempDialog;
@@ -299,7 +304,59 @@ public class SplashActivity extends AppCompatActivity {
         return true;
     }
 
+    /**
+     * Blocks entry to the app until the OS will accept exact alarms.
+     *
+     * <p>The partogram cycle is driven by exact alarms, so an install without
+     * SCHEDULE_EXACT_ALARM cannot prompt an observation at the minute it falls due. The dialog is
+     * therefore the only way forward: it carries no negative button, and BaseDialogFragment makes
+     * every dialog non-cancelable, so the back button and taps outside it do nothing.
+     */
+    private void showExactAlarmGate() {
+        if (getSupportFragmentManager().findFragmentByTag(TAG_EXACT_ALARM_GATE) != null) return;
+        ConfirmationDialogFragment dialog = new ConfirmationDialogFragment.Builder(this)
+                .title(R.string.exact_alarm_required_title)
+                .positiveButtonLabel(R.string.exact_alarm_required_action)
+                .hideNegativeButton(true)
+                .content(getString(R.string.exact_alarm_required_message))
+                .build();
+        dialog.setListener(this::openExactAlarmSettings);
+        dialog.show(getSupportFragmentManager(), TAG_EXACT_ALARM_GATE);
+    }
+
+    /**
+     * Opens the system toggle. Falls back to the app's settings page because the dedicated screen
+     * is not present on every OEM build, and an unhandled intent here would leave the user stuck
+     * behind a dialog with nothing to tap.
+     */
+    private void openExactAlarmSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        Uri self = Uri.parse("package:" + getPackageName());
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, self));
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!awaitingExactAlarmGrant) return;
+        if (!PartogramScheduler.canScheduleExact(this)) return;
+        awaitingExactAlarmGrant = false;
+        Fragment gate = getSupportFragmentManager().findFragmentByTag(TAG_EXACT_ALARM_GATE);
+        if (gate instanceof DialogFragment) ((DialogFragment) gate).dismissAllowingStateLoss();
+        nextActivity();
+    }
+
     private void nextActivity() {
+        if (!PartogramScheduler.canScheduleExact(this)) {
+            awaitingExactAlarmGrant = true;
+            showExactAlarmGate();
+            return;
+        }
+        awaitingExactAlarmGrant = false;
 
         boolean setup = sessionManager.isSetupComplete();
 

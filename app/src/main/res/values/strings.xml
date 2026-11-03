@@ -1166,4 +1166,11 @@
     <string name="pv_final_outcome_report">Final Outcome Report</string>
     <string name="pv_mother_deceased">Deceased</string>
     <string name="pv_view_report">View Report</string>
+    <string name="exact_alarm_required_title">Permission required</string>
+    <string name="exact_alarm_required_message">eZazi schedules an alarm for every partogram observation, so each reading is prompted at the exact minute it falls due during labour.
+
+Android does not grant this permission automatically. Without it the app cannot alert you on time, so it cannot be used.
+
+Tap Continue, then turn on Alarms &amp; reminders.</string>
+    <string name="exact_alarm_required_action">Continue</string>
 </resources>
