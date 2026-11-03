@@ -32,6 +32,7 @@ import org.intelehealth.ezazi.ui.shared.BaseActionBarActivity
 import org.intelehealth.ezazi.utilities.FileUtils
 import org.intelehealth.ezazi.utilities.NetworkConnection
 import org.intelehealth.ezazi.utilities.SessionManager
+import org.intelehealth.ezazi.utilities.SupportUtils.enableProperPadding
 import org.intelehealth.ezazi.stage3.postpartum.print.Stage3PdfExport
 import org.intelehealth.ezazi.widget.materialprogressbar.CustomProgressDialog
 import timber.log.Timber
@@ -81,6 +82,7 @@ class ViewPostPartumReportActivity : BaseActionBarActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setContentView(R.layout.activity_epartogram_ezazi)
         super.onCreate(savedInstanceState)
+        enableProperPadding(this@ViewPostPartumReportActivity)
         setupActionBar()
 
         timeoutHandler = Handler(Looper.getMainLooper())
