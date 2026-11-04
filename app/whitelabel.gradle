@@ -20,8 +20,8 @@ android {
         elcgNepal {
             dimension client
             applicationId "org.intelehealth.elcg"
-            versionCode 18
-            versionName '3.1.1'
+            versionCode 19
+            versionName '3.2.0'
             buildConfigField "String", "COUNTRY_NAME", '"Nepal"'
             ext.endpointKey = "ELCG_NEPAL"
         }
