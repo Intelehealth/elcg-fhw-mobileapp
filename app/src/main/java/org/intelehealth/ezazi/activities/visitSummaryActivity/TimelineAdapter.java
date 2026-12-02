@@ -396,7 +396,9 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
                         //Stage2_Hour1_1   --> 2 3 4
                         if (Integer.parseInt(name[2]) == 1) {
                             type = HOURLY;
-                        } else if (Integer.parseInt(name[2]) == 2 || Integer.parseInt(name[2]) == 3 || Integer.parseInt(name[2]) == 4) {
+                        } else if (Integer.parseInt(name[2]) == 3) {
+                            type = HALF_HOUR; // Stage 2: 30 min card
+                        } else if (Integer.parseInt(name[2]) == 2 || Integer.parseInt(name[2]) == 4) {
                             type = FIFTEEN_MIN;
                         }
                     }

@@ -117,6 +117,18 @@ public class PartogramConstants {
         }
     }
 
+    /**
+     * Stage 2: every 30 minutes (shown on _1 and _3 cards of each hour).
+     * Stage 1: every 4 hours (unchanged).
+     */
+    private static void setStageWiseInterval(ParamInfo paramInfo, int stage) {
+        if (stage == STAGE_2) {
+            paramInfo.setHalfHourField(true);
+        } else {
+            paramInfo.setFiveHourField(true);
+        }
+    }
+
     public static TreeMap<String, List<ParamInfo>> getSectionParamInfoMasterMap(int stage) {
         TreeMap<String, List<ParamInfo>> sectionParamInfoMap = new TreeMap<>();
 
@@ -196,7 +208,7 @@ public class PartogramConstants {
                 "M++ (Meconium stained fluid-Medium)", "M+++ (Meconium stained fluid-Thick)", "B (Blood stained)"});
         paramInfo.setValues(new String[]{"I", "C", "M+", "M++", "M+++", "B"});
         paramInfo.setConceptUUID("9d3160a6-538f-11e6-9cfe-86f436325720");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -206,7 +218,7 @@ public class PartogramConstants {
         paramInfo.setOptions(new String[]{"A (Occiput anterior)", "P (Occiput posterior)", "T (Occiput transverse)"});
         paramInfo.setValues(new String[]{"A", "P", "T"});
         paramInfo.setConceptUUID("9d316387-538f-11e6-9cfe-86f436325720");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -216,7 +228,7 @@ public class PartogramConstants {
         paramInfo.setOptions(new String[]{"0 (None)", "+", "++", "+++ (Marked)"});
         paramInfo.setValues(new String[]{"0", "+", "++", "+++"});
         paramInfo.setConceptUUID("9d316761-538f-11e6-9cfe-86f436325720");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -227,7 +239,7 @@ public class PartogramConstants {
         paramInfo.setOptions(new String[]{"0 (None)", "+ (Sutures apposed)", "++ (Sutures overlapped but reducible)", "+++ (Sutures overlapped but not reducible)"});
         paramInfo.setValues(new String[]{"0", "+", "++", "+++"});
         paramInfo.setConceptUUID("9d316823-538f-11e6-9cfe-86f436325720");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         sectionParamInfoMap.put(SECTION_LIST[1], stringList); //BABY
@@ -240,7 +252,7 @@ public class PartogramConstants {
         paramInfo.setParamName(Params.PULSE.value);
         paramInfo.setParamDateType(INPUT_INT_3_DIG_TYPE);
         paramInfo.setConceptUUID("5087AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -248,7 +260,7 @@ public class PartogramConstants {
         paramInfo.setParamName(Params.SYSTOLIC_BP.value);
         paramInfo.setParamDateType(INPUT_INT_3_DIG_TYPE);
         paramInfo.setConceptUUID("5085AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -256,7 +268,7 @@ public class PartogramConstants {
         paramInfo.setParamName(Params.DIASTOLIC_BP.value);
         paramInfo.setParamDateType(INPUT_INT_3_DIG_TYPE);
         paramInfo.setConceptUUID("5086AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -264,7 +276,7 @@ public class PartogramConstants {
         paramInfo.setParamName(Params.TEMPERATURE.value); // in centigrade i.e. C
         paramInfo.setParamDateType(INPUT_DOUBLE_4_DIG_TYPE);
         paramInfo.setConceptUUID("5088AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -275,7 +287,7 @@ public class PartogramConstants {
 //        paramInfo.setValues(new String[]{"P-", "P", "P1", "P2", "P3"});
         paramInfo.setValues(new String[]{"Negative", "Trace", "P1+", "P2+", "P3+", "P4+"});
         paramInfo.setConceptUUID("9d3168a7-538f-11e6-9cfe-86f436325720");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         paramInfo = new ParamInfo();
@@ -285,7 +297,7 @@ public class PartogramConstants {
         paramInfo.setOptions(new String[]{"No Acetonuria (A-)", "Trace of Acetonuria (A Trace)", "A1+", "A2+", "A3+", "A4+"});
         paramInfo.setValues(new String[]{"Negative", "Trace", "A1+", "A2+", "A3+", "A4+"});
         paramInfo.setConceptUUID("968f9bc2-b33d-4daf-b59f-79d9a899e018");
-        paramInfo.setFiveHourField(true);
+        setStageWiseInterval(paramInfo, stage); // Stage 2: every 30 min, Stage 1: every 4 hours
         stringList.add(paramInfo);
 
         sectionParamInfoMap.put(SECTION_LIST[2], stringList);//Woman
@@ -337,7 +349,7 @@ public class PartogramConstants {
         paramInfo.setConceptUUID("9d316d41-538f-11e6-9cfe-86f436325720");
         stringList.add(paramInfo);
         if (stage == STAGE_2) {
-            paramInfo.setFifteenMinField(true);
+            paramInfo.setHalfHourField(true); // Stage 2: every 30 min
 
         } else {
             paramInfo.setFiveHourField(true);

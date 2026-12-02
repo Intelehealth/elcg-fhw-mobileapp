@@ -1075,6 +1075,12 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                         || PartogramConstants.getSectionParamInfoMasterMap(mStageNumber).get(section).get(j).isEachEncounterField())) {
                     paramInfoList.add(paramInfo);
 
+                } else if (mStageNumber == PartogramConstants.STAGE_2
+                        && (paramInfo.isHalfHourField()
+                        || paramInfo.isFifteenMinField()
+                        || paramInfo.isEachEncounterField())) {
+                    // Stage 2 _3 card: 30 min + 15 min + every-encounter fields
+                    paramInfoList.add(paramInfo);
                 }
             }
             if (!paramInfoList.isEmpty()) {
@@ -1161,7 +1167,6 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
         listOfFiveHoursFields.add("Stage1_Hour5_1");
         listOfFiveHoursFields.add("Stage1_Hour9_1");
         listOfFiveHoursFields.add("Stage1_Hour13_1");
-        listOfFiveHoursFields.add("Stage2_Hour2_2");
 
         return listOfFiveHoursFields.contains(encounterName);
     }
