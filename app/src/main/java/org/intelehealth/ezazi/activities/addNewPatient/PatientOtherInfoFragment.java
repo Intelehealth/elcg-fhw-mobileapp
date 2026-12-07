@@ -728,9 +728,8 @@ public class PatientOtherInfoFragment extends Fragment {
     }
 
     /**
-     * EDD = LMP + 9 months + 7 days
+     * EDD = LMP + 280 days (40 weeks from the first day of the LMP).
      */
-/* Commented due to https://intelehealthwiki.atlassian.net/browse/EZ-956 ticket changes.
     private void calculateEDDFromLMP(String lmpGregStr) {
         try {
             TimeZone utcZone = TimeZone.getTimeZone("UTC");
@@ -744,38 +743,7 @@ public class PatientOtherInfoFragment extends Fragment {
             Calendar cal = Calendar.getInstance(utcZone);
             cal.setTime(lmp);
 
-            // Naegele's Rule: Add 9 months and 7 days
-            cal.add(Calendar.MONTH, 9);
-            cal.add(Calendar.DAY_OF_MONTH, 7);
-            Date eddGreg = cal.getTime();
-
-            // Convert back to string (Ensure toGregFmt uses UTC!)
-            mEDD = toGregFmt(eddGreg);
-
-            mEDDTextView.setText(gregToDisplay(mEDD));
-
-            clearError(tvErrorEDD, null);
-        } catch (Exception e) { e.printStackTrace(); }
-    }
-*/
-
-    private void calculateEDDFromLMP(String lmpGregStr) {
-        try {
-            TimeZone utcZone = TimeZone.getTimeZone("UTC");
-
-            // Parse input string in UTC
-            SimpleDateFormat sdf = new SimpleDateFormat(GREG_FMT, Locale.ENGLISH);
-            sdf.setTimeZone(utcZone);
-            Date lmp = sdf.parse(lmpGregStr);
-
-            // Initialize Calendar in UTC
-            Calendar cal = Calendar.getInstance(utcZone);
-            cal.setTime(lmp);
-
-            // ===================== Naegele's Rule = LMP + 7 days - 3 months + 1 year =====================
-            cal.add(Calendar.DAY_OF_MONTH, 7);
-            cal.add(Calendar.MONTH, -3);
-            cal.add(Calendar.YEAR, 1);
+            cal.add(Calendar.DAY_OF_MONTH, 280);
             Date eddGreg = cal.getTime();
 
             // Convert back to string (Ensure toGregFmt uses UTC!)
