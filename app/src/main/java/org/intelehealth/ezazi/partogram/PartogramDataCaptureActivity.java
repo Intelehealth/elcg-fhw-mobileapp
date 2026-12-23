@@ -514,7 +514,9 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                             obsDTOList.add(createNoResponseObs(info));
                         }
 
-                        voidedMedicines = new ArrayList<>(info.getVoidedMedicineUuid());
+                        // Append, don't reassign: Oxytocin is processed before Medicine and may
+                        // already have staged rows to void
+                        voidedMedicines.addAll(info.getVoidedMedicineUuid());
 
                         // Transition No -> Yes: a previously saved "No" obs must be voided,
                         // otherwise the encounter carries both "No" and medicines
@@ -550,6 +552,11 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                         if (isNoSelected) {
                             // Radio at default/"No" — save an explicit "No" obs, same pattern as Medicine
                             obsDTOList.add(createNoResponseObs(info));
+                            // Transition Yes -> No: void the previously saved values, otherwise the
+                            // encounter carries both and they reappear when "Yes" is selected again
+                            if (accessMode == PartogramConstants.AccessMode.EDIT) {
+                                voidedMedicines.addAll(findExistingValueObsUuids(info.getConceptUUID()));
+                            }
                         } else {
                             isValidOxytocin = info.isValidJson();
                             String uuid = obsDAO.getObsuuid(mEncounterUUID, info.getConceptUUID());
@@ -578,6 +585,11 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                         if (isNoSelected) {
                             // Radio at default/"No" — save an explicit "No" obs, same pattern as Medicine
                             obsDTOList.add(createNoResponseObs(info));
+                            // Transition Yes -> No: void the previously saved values, otherwise the
+                            // encounter carries both and they reappear when "Yes" is selected again
+                            if (accessMode == PartogramConstants.AccessMode.EDIT) {
+                                voidedMedicines.addAll(findExistingValueObsUuids(info.getConceptUUID()));
+                            }
                         } else {
                             isValidIVFluid = info.isValidJson();
                             String uuid = obsDAO.getObsuuid(mEncounterUUID, info.getConceptUUID());
@@ -891,6 +903,29 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
         return null;
     }
 
+    /** Finds previously saved values (anything except an explicit "No") for this concept in the current encounter. */
+    private List<String> findExistingValueObsUuids(String conceptUuid) {
+        List<String> uuids = new ArrayList<>();
+        for (ObsDTO old : new ObsDAO().getOBSByEncounterUUID(mEncounterUUID)) {
+            if (conceptUuid.equals(old.getConceptuuid())
+                    && (old.getValue() == null || !old.getValue().trim().equalsIgnoreCase("no"))) {
+                uuids.add(old.getUuid());
+            }
+        }
+        return uuids;
+    }
+
+    /**
+     * Cards saved before the Yes -> No cleanup can hold both values and a "No" for Oxytocin/IV fluid.
+     * Rows are loaded newest first, so once an answer is loaded an older opposite answer is stale.
+     */
+    private boolean isSupersededByNewerAnswer(ParamInfo info, String value) {
+        if (TextUtils.isEmpty(info.getCapturedValue())) return false;
+        boolean isNo = TextUtils.isEmpty(value) || value.equalsIgnoreCase("no");
+        boolean isNoLoaded = info.getCheckedRadioOption() == ParamInfo.RadioOptions.NO;
+        return isNo != isNoLoaded;
+    }
+
     private ObsDTO buildObservation(ParamInfo info) {
         ObsDTO obsDTOData = new ObsDTO();
 //        obsDTOData.setCreatorUuid(new SessionManager(this).getCreatorID());
@@ -932,7 +967,9 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                                 }
                             } else if (obsDTO.getConceptuuid().equals(UuidDictionary.IV_FLUIDS)) {
                                 // "No" is now a saved value — treat it as the No state, not medication JSON (mirrors Medicine readback)
-                                if (obsDTO.getValue() != null && !obsDTO.getValue().isEmpty() && !obsDTO.getValue().equalsIgnoreCase("no")) {
+                                if (isSupersededByNewerAnswer(info, obsDTO.getValue())) {
+                                    Log.d(TAG, "setEditData: skipping older conflicting answer for " + info.getParamName());
+                                } else if (obsDTO.getValue() != null && !obsDTO.getValue().isEmpty() && !obsDTO.getValue().equalsIgnoreCase("no")) {
                                     info.setCapturedValue(obsDTO.getValue());
                                     info.getMedication(obsDTO, obsDTO.getValue(), obsDTO.getCreatedDate(true), obsDTO.getConceptuuid());
                                 } else {
@@ -946,7 +983,9 @@ public class PartogramDataCaptureActivity extends BaseActionBarActivity {
                             } else if (obsDTO.getConceptuuid().equals(UuidDictionary.OXYTOCIN_UL_DROPS_MIN)) {
                                 //info.setCapturedValue(ParamInfo.RadioOptions.YES.name());
                                 // "No" is now a saved value — treat it as the No state, not medication JSON (mirrors Medicine readback)
-                                if (obsDTO.getValue() != null && !obsDTO.getValue().isEmpty() && !obsDTO.getValue().equalsIgnoreCase("no")) {
+                                if (isSupersededByNewerAnswer(info, obsDTO.getValue())) {
+                                    Log.d(TAG, "setEditData: skipping older conflicting answer for " + info.getParamName());
+                                } else if (obsDTO.getValue() != null && !obsDTO.getValue().isEmpty() && !obsDTO.getValue().equalsIgnoreCase("no")) {
                                     info.setCapturedValue(obsDTO.getValue());
                                     info.getMedication(obsDTO, obsDTO.getValue(), obsDTO.getCreatedDate(true), obsDTO.getConceptuuid());
                                 } else {
