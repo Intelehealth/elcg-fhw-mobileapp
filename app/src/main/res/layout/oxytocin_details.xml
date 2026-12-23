@@ -2,39 +2,24 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <include
             android:id="@+id/viewStrength"
-            layout="@layout/parto_lbl_etv_view_ezazi"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"/>
+            layout="@layout/medication_input_row" />
 
         <include
             android:id="@+id/viewInfusionRate"
-            layout="@layout/parto_lbl_etv_view_ezazi"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/viewStrength" />
+            layout="@layout/medication_input_row" />
 
         <include
             android:id="@+id/viewInfusionStatus"
-            layout="@layout/parto_lbl_dropdown_view_ezazi"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/viewInfusionRate" />
+            layout="@layout/medication_dropdown_row" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 
     <!--
        <androidx.constraintlayout.widget.ConstraintLayout

@@ -9,15 +9,15 @@
 
         <include
             android:id="@+id/viewTypeOfIvFluid"
-            layout="@layout/parto_lbl_dropdown_view_ezazi" />
+            layout="@layout/medication_dropdown_row" />
 
         <include
             android:id="@+id/viewInfusionRate"
-            layout="@layout/parto_lbl_etv_view_ezazi" />
+            layout="@layout/medication_input_row" />
 
         <include
             android:id="@+id/viewInfusionStatus"
-            layout="@layout/parto_lbl_dropdown_view_ezazi" />
+            layout="@layout/medication_dropdown_row" />
 
     </LinearLayout>
 

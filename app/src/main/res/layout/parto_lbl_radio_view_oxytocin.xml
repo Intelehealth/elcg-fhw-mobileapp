@@ -3,10 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingVertical="@dimen/list_container_padding">
+        android:paddingVertical="@dimen/list_container_padding"
+        android:orientation="vertical">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/layout_radio_options"
@@ -16,10 +17,7 @@
             android:paddingStart="@dimen/screen_container_padding"
             android:paddingTop="@dimen/list_container_padding"
             android:paddingEnd="@dimen/screen_container_padding"
-            android:paddingBottom="@dimen/list_container_padding"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            android:paddingBottom="@dimen/list_container_padding">
 
             <TextView
                 android:id="@+id/tvParamName"
@@ -73,54 +71,45 @@
 
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <FrameLayout
             android:id="@+id/clOxytocinCountView"
             android:layout_width="match_parent"
-            android:visibility="gone"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/list_container_padding"
             android:paddingVertical="@dimen/list_container_padding"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/layout_radio_options">
+            android:visibility="gone">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/white_child_container_bg"
-                android:padding="@dimen/screen_container_padding"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/screen_container_padding">
 
                 <TextView
                     android:id="@+id/tvLblMedicine"
                     style="@style/LabelStyle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="@dimen/obs_label_weight"
                     android:paddingEnd="@dimen/std_4dp"
                     android:text="@string/view_prescribed_oxytocin"
-                    android:textSize="@dimen/caption"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/tvIvfluidCount"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:textSize="@dimen/caption" />
 
                 <TextView
                     android:id="@+id/tvIvfluidCount"
                     style="@style/LabelStyle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="@dimen/obs_input_min_width"
                     android:gravity="center_vertical|start"
                     android:text="@string/lbl_add"
-                    app:drawableEndCompat="@drawable/ic_keyboard_arrow_right"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintWidth_percent="@dimen/obs_input_min_width" />
+                    app:drawableEndCompat="@drawable/ic_keyboard_arrow_right" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            </LinearLayout>
+        </FrameLayout>
 
         <include
             android:id="@+id/includeLayoutPartoOxytocin"
@@ -129,11 +118,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/list_container_padding"
             android:visibility="gone"
-            android:paddingVertical="@dimen/list_container_padding"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/clOxytocinCountView" />
+            android:paddingVertical="@dimen/list_container_padding" />
 
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 </layout>

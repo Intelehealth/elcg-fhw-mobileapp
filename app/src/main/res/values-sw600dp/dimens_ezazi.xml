@@ -182,6 +182,8 @@
     <dimen name="bottom_menu_min_height">@dimen/std_135dp</dimen>
     <dimen name="small_input_text_size">@dimen/std_14sp</dimen>
     <dimen name="obs_input_min_width">0.62</dimen>
+    <!-- label share of a medication row: 1 - obs_input_min_width -->
+    <dimen name="obs_label_weight">0.38</dimen>
     <dimen name="obs_text_min_width">0.38</dimen>
     <dimen name="search_icon_width">@dimen/std_20dp</dimen>
     <dimen name="search_icon_height">@dimen/std_18dp</dimen>
